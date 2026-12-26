@@ -9,7 +9,7 @@
  *
  * Plugin Name:       Advanced Reading Progress & View Counter
  * Description:       Advanced reading progress bar with optional view counter controls.
- * Version:           1.0.3
+ * Version:           1.1.0
  * Requires at least: 6.7
  * Tested up to:      7.1
  * Requires PHP:      7.4
@@ -25,6 +25,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+define( 'ARPVC_VERSION', '1.1.0' );
 
 /**
  * Declare WooCommerce feature compatibility.
@@ -58,6 +60,12 @@ function arpvc_default_settings() {
 		'thickness'             => 8,
 		'post_types'            => array( 'post', 'page' ),
 		'display_mode'          => 'bar',
+		'article_only'          => true,
+		'gradient_enabled'      => false,
+		'gradient_color'        => '#0ea5e9',
+		'header_offset'         => 0,
+		'hide_on_mobile'        => false,
+		'article_container'     => '',
 		// View counter chip defaults.
 		'read_count_enabled'    => false,
 		'read_count_locations'  => array( 'post' ),
@@ -71,6 +79,11 @@ function arpvc_default_settings() {
 		'read_count_padding'    => array( 10, 12, 10, 12 ),
 		'read_count_bg_color'   => '#0f766e',
 		'read_count_text_color' => '#ffffff',
+		'read_count_method'     => 'cache',
+		'exclude_bots'          => true,
+		'exclude_admins'        => true,
+		'exclude_logged_in'     => false,
+		'exclude_ips'           => '',
 	);
 }
 
@@ -217,7 +230,7 @@ function arpvc_sanitize_post_types( $post_types, $fallback = null ) {
  * @return array|null
  */
 function arpvc_sanitize_read_count_locations( $locations, $fallback = null ) {
-	$allowed = array( 'post', 'page', 'home', 'archive' );
+	$allowed = array( 'post', 'page', 'home', 'archive', 'cpt' );
 	$list    = array();
 
 	if ( is_string( $locations ) ) {
@@ -313,6 +326,93 @@ function arpvc_sanitize_display_mode( $mode, $fallback = null ) {
 }
 
 /**
+ * Sanitize the view counting method.
+ *
+ * @param string|null $method   Raw method.
+ * @param string|null $fallback Fallback method.
+ *
+ * @return string|null
+ */
+function arpvc_sanitize_counting_method( $method, $fallback = null ) {
+	$allowed = array( 'cache', 'server' );
+
+	return in_array( $method, $allowed, true ) ? $method : $fallback;
+}
+
+/**
+ * Sanitize a newline/comma separated list of excluded IP addresses.
+ *
+ * @param string|array|null $ips Raw list.
+ *
+ * @return string
+ */
+function arpvc_sanitize_ip_list( $ips ) {
+	if ( is_array( $ips ) ) {
+		$ips = implode( "\n", $ips );
+	}
+
+	if ( ! is_string( $ips ) ) {
+		return '';
+	}
+
+	$parts = preg_split( '/[\r\n,\s]+/', $ips );
+	$clean = array();
+
+	if ( is_array( $parts ) ) {
+		foreach ( $parts as $part ) {
+			$ip = trim( $part );
+
+			if ( '' !== $ip && false !== filter_var( $ip, FILTER_VALIDATE_IP ) && ! in_array( $ip, $clean, true ) ) {
+				$clean[] = $ip;
+			}
+
+			if ( count( $clean ) >= 50 ) {
+				break;
+			}
+		}
+	}
+
+	return implode( "\n", $clean );
+}
+
+/**
+ * Sanitize an optional CSS selector for the article container.
+ *
+ * @param string|null $selector Raw selector.
+ *
+ * @return string
+ */
+function arpvc_sanitize_css_selector( $selector ) {
+	if ( ! is_string( $selector ) ) {
+		return '';
+	}
+
+	$selector = trim( sanitize_text_field( $selector ) );
+	$selector = preg_replace( '/[;{}<].*$/s', '', (string) $selector );
+	$selector = preg_replace( '/[^a-zA-Z0-9_.\-#\[\]="\':>\s]/', '', (string) $selector );
+
+	return substr( trim( (string) $selector ), 0, 200 );
+}
+
+/**
+ * Sanitize the sticky header offset in pixels.
+ *
+ * @param int|string|null $offset   Raw offset.
+ * @param int|null        $fallback Fallback offset.
+ *
+ * @return int|null
+ */
+function arpvc_sanitize_header_offset( $offset, $fallback = null ) {
+	if ( null === $offset || '' === $offset ) {
+		return $fallback;
+	}
+
+	$value = is_numeric( $offset ) ? max( 0, (int) $offset ) : 0;
+
+	return min( 200, $value );
+}
+
+/**
  * Normalize settings with sanitization and optional fallbacks.
  *
  * @param array $settings      Raw settings (may be partial).
@@ -332,6 +432,12 @@ function arpvc_normalize_settings( array $settings, $with_fallback = true ) {
 		'thickness'             => arpvc_sanitize_thickness( $settings['thickness'] ?? null, $fallbacks['thickness'] ),
 		'post_types'            => arpvc_sanitize_post_types( $settings['post_types'] ?? null, $fallbacks['post_types'] ),
 		'display_mode'          => arpvc_sanitize_display_mode( $settings['display_mode'] ?? null, $fallbacks['display_mode'] ),
+		'article_only'          => (bool) ( $settings['article_only'] ?? $fallbacks['article_only'] ),
+		'gradient_enabled'      => (bool) ( $settings['gradient_enabled'] ?? $fallbacks['gradient_enabled'] ),
+		'gradient_color'        => arpvc_sanitize_color_value( $settings['gradient_color'] ?? null, $fallbacks['gradient_color'] ),
+		'header_offset'         => arpvc_sanitize_header_offset( $settings['header_offset'] ?? null, $fallbacks['header_offset'] ),
+		'hide_on_mobile'        => (bool) ( $settings['hide_on_mobile'] ?? $fallbacks['hide_on_mobile'] ),
+		'article_container'     => arpvc_sanitize_css_selector( $settings['article_container'] ?? '' ),
 		'read_count_enabled'    => (bool) ( $settings['read_count_enabled'] ?? $fallbacks['read_count_enabled'] ),
 		'read_count_locations'  => arpvc_sanitize_read_count_locations( $settings['read_count_locations'] ?? null, $fallbacks['read_count_locations'] ),
 		'read_count_position'   => arpvc_sanitize_read_count_position( $settings['read_count_position'] ?? null, $fallbacks['read_count_position'] ),
@@ -344,6 +450,11 @@ function arpvc_normalize_settings( array $settings, $with_fallback = true ) {
 		'read_count_padding'    => arpvc_sanitize_int_quad( $settings['read_count_padding'] ?? null, $fallbacks['read_count_padding'] ),
 		'read_count_bg_color'   => arpvc_sanitize_color_value( $settings['read_count_bg_color'] ?? null, $fallbacks['read_count_bg_color'] ),
 		'read_count_text_color' => arpvc_sanitize_color_value( $settings['read_count_text_color'] ?? null, $fallbacks['read_count_text_color'] ),
+		'read_count_method'     => arpvc_sanitize_counting_method( $settings['read_count_method'] ?? null, $fallbacks['read_count_method'] ),
+		'exclude_bots'          => (bool) ( $settings['exclude_bots'] ?? $fallbacks['exclude_bots'] ),
+		'exclude_admins'        => (bool) ( $settings['exclude_admins'] ?? $fallbacks['exclude_admins'] ),
+		'exclude_logged_in'     => (bool) ( $settings['exclude_logged_in'] ?? $fallbacks['exclude_logged_in'] ),
+		'exclude_ips'           => arpvc_sanitize_ip_list( $settings['exclude_ips'] ?? '' ),
 	);
 }
 
@@ -468,6 +579,33 @@ function arpvc_register_rest_routes() {
 							'required' => false,
 							'enum'     => array( 'bar', 'radial' ),
 						),
+						'article_only'          => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'gradient_enabled'      => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'gradient_color'        => array(
+							'type'              => 'string',
+							'required'          => false,
+							'sanitize_callback' => 'sanitize_hex_color',
+						),
+						'header_offset'         => array(
+							'type'     => 'integer',
+							'required' => false,
+							'minimum'  => 0,
+							'maximum'  => 200,
+						),
+						'hide_on_mobile'        => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'article_container'     => array(
+							'type'     => 'string',
+							'required' => false,
+						),
 						'read_count_enabled'    => array(
 							'type'     => 'boolean',
 							'required' => false,
@@ -534,6 +672,27 @@ function arpvc_register_rest_routes() {
 							'required'          => false,
 							'sanitize_callback' => 'sanitize_hex_color',
 						),
+						'read_count_method'     => array(
+							'type'     => 'string',
+							'required' => false,
+							'enum'     => array( 'cache', 'server' ),
+						),
+						'exclude_bots'          => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'exclude_admins'        => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'exclude_logged_in'     => array(
+							'type'     => 'boolean',
+							'required' => false,
+						),
+						'exclude_ips'           => array(
+							'type'     => 'string',
+							'required' => false,
+						),
 					),
 				),
 			)
@@ -566,6 +725,27 @@ function arpvc_rest_update_settings( WP_REST_Request $request ) {
 		}
 	}
 
+	$validation = arpvc_validate_settings( $merged );
+
+	if ( is_wp_error( $validation ) ) {
+		return $validation;
+	}
+
+	$settings = arpvc_normalize_settings( $merged );
+
+	update_option( 'arpvc_settings', $settings );
+
+	return $settings;
+}
+
+/**
+ * Validate merged settings before saving.
+ *
+ * @param array $merged Merged raw settings.
+ *
+ * @return true|WP_Error
+ */
+function arpvc_validate_settings( array $merged ) {
 	$sanitized_for_validation = arpvc_normalize_settings( $merged, false );
 
 	if ( ! empty( $sanitized_for_validation['progress_enabled'] ) ) {
@@ -595,11 +775,257 @@ function arpvc_rest_update_settings( WP_REST_Request $request ) {
 		return new WP_Error( 'arpvc_invalid_font_size', __( 'Font size must be 96px or below.', 'advanced-reading-progress-view-counter' ), array( 'status' => 400 ) );
 	}
 
-	$settings = arpvc_normalize_settings( $merged );
+	return true;
+}
 
+/**
+ * Register public view-reports and admin tools REST routes.
+ */
+function arpvc_register_extended_rest_routes() {
+	register_rest_route(
+		'arpvc/v1',
+		'/views',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'arpvc_rest_record_view',
+			'permission_callback' => '__return_true',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'arpvc/v1',
+		'/tools/export',
+		array(
+			'methods'             => WP_REST_Server::READABLE,
+			'callback'            => 'arpvc_rest_export_settings',
+			'permission_callback' => 'arpvc_rest_can_manage_settings',
+		)
+	);
+
+	register_rest_route(
+		'arpvc/v1',
+		'/tools/import',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'arpvc_rest_import_settings',
+			'permission_callback' => 'arpvc_rest_can_manage_settings',
+			'args'                => array(
+				'settings' => array(
+					'type'     => 'object',
+					'required' => false,
+				),
+				'json'     => array(
+					'type'     => 'string',
+					'required' => false,
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'arpvc/v1',
+		'/tools/reset',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'arpvc_rest_reset_settings',
+			'permission_callback' => 'arpvc_rest_can_manage_settings',
+		)
+	);
+
+	register_rest_route(
+		'arpvc/v1',
+		'/tools/reset-post-count',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'arpvc_rest_reset_post_count',
+			'permission_callback' => 'arpvc_rest_can_manage_settings',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'arpvc/v1',
+		'/tools/report',
+		array(
+			'methods'             => WP_REST_Server::READABLE,
+			'callback'            => 'arpvc_rest_support_report',
+			'permission_callback' => 'arpvc_rest_can_manage_settings',
+		)
+	);
+}
+add_action( 'rest_api_init', 'arpvc_register_extended_rest_routes' );
+
+/**
+ * REST callback: record a view reported by the frontend in cache-friendly mode.
+ *
+ * @param WP_REST_Request $request Request.
+ *
+ * @return array|WP_Error
+ */
+function arpvc_rest_record_view( WP_REST_Request $request ) {
+	$post_id  = absint( $request->get_param( 'post_id' ) );
+	$settings = arpvc_get_settings();
+
+	if ( empty( $settings['read_count_enabled'] ) || 'cache' !== $settings['read_count_method'] ) {
+		return new WP_Error( 'arpvc_counting_disabled', __( 'View counting is not active.', 'advanced-reading-progress-view-counter' ), array( 'status' => 403 ) );
+	}
+
+	$post = get_post( $post_id );
+
+	if ( ! ( $post instanceof WP_Post ) || 'publish' !== $post->post_status || post_password_required( $post ) ) {
+		return new WP_Error( 'arpvc_invalid_post', __( 'Invalid post.', 'advanced-reading-progress-view-counter' ), array( 'status' => 404 ) );
+	}
+
+	if ( arpvc_visitor_is_excluded( $settings ) || arpvc_has_recent_read_count_view( $post_id, $settings ) ) {
+		return array(
+			'count'   => arpvc_get_read_count( $post_id ),
+			'counted' => false,
+		);
+	}
+
+	arpvc_mark_recent_read_count_view( $post_id, $settings );
+	arpvc_increment_read_count( $post_id );
+
+	return array(
+		'count'   => arpvc_get_read_count( $post_id ),
+		'counted' => true,
+	);
+}
+
+/**
+ * REST callback: export settings as JSON-ready data.
+ *
+ * @return array
+ */
+function arpvc_rest_export_settings() {
+	return array(
+		'plugin'     => 'advanced-reading-progress-view-counter',
+		'version'    => ARPVC_VERSION,
+		'exportedAt' => gmdate( 'c' ),
+		'settings'   => arpvc_get_settings(),
+	);
+}
+
+/**
+ * REST callback: import settings from an exported payload.
+ *
+ * @param WP_REST_Request $request Request.
+ *
+ * @return array|WP_Error
+ */
+function arpvc_rest_import_settings( WP_REST_Request $request ) {
+	$raw = $request->get_param( 'settings' );
+
+	if ( ! is_array( $raw ) ) {
+		$json = $request->get_param( 'json' );
+		$data = is_string( $json ) ? json_decode( $json, true ) : null;
+
+		if ( ! is_array( $data ) ) {
+			return new WP_Error( 'arpvc_invalid_import', __( 'No valid settings file was provided.', 'advanced-reading-progress-view-counter' ), array( 'status' => 400 ) );
+		}
+
+		$raw = is_array( $data['settings'] ?? null ) ? $data['settings'] : $data;
+	}
+
+	$allowed = arpvc_setting_keys();
+	$merged  = arpvc_get_settings();
+
+	foreach ( $allowed as $key ) {
+		if ( array_key_exists( $key, $raw ) ) {
+			$merged[ $key ] = $raw[ $key ];
+		}
+	}
+
+	$validation = arpvc_validate_settings( $merged );
+
+	if ( is_wp_error( $validation ) ) {
+		return $validation;
+	}
+
+	$settings = arpvc_normalize_settings( $merged );
 	update_option( 'arpvc_settings', $settings );
 
 	return $settings;
+}
+
+/**
+ * REST callback: reset settings to defaults.
+ *
+ * @return array
+ */
+function arpvc_rest_reset_settings() {
+	$defaults = arpvc_default_settings();
+	update_option( 'arpvc_settings', $defaults );
+
+	return $defaults;
+}
+
+/**
+ * REST callback: reset the view count for a single post.
+ *
+ * @param WP_REST_Request $request Request.
+ *
+ * @return array|WP_Error
+ */
+function arpvc_rest_reset_post_count( WP_REST_Request $request ) {
+	$post_id = absint( $request->get_param( 'post_id' ) );
+	$post    = get_post( $post_id );
+
+	if ( ! ( $post instanceof WP_Post ) ) {
+		return new WP_Error( 'arpvc_invalid_post', __( 'Post not found.', 'advanced-reading-progress-view-counter' ), array( 'status' => 404 ) );
+	}
+
+	delete_post_meta( $post_id, '_arpvc_read_count' );
+	wp_cache_delete( $post_id, 'post_meta' );
+
+	return array(
+		'post_id' => $post_id,
+		'count'   => 0,
+	);
+}
+
+/**
+ * REST callback: build a support report for download.
+ *
+ * @return array
+ */
+function arpvc_rest_support_report() {
+	$settings = arpvc_get_settings();
+	$active   = get_option( 'active_plugins', array() );
+	$caching  = __( 'None detected', 'advanced-reading-progress-view-counter' );
+
+	if ( is_array( $active ) ) {
+		foreach ( $active as $plugin ) {
+			if ( preg_match( '/(wp-rocket|w3-total-cache|wp-super-cache|litespeed-cache|siteground-optimizer|autoptimize|breeze|wp-fastest-cache|cache)/i', (string) $plugin ) ) {
+				$caching = dirname( (string) $plugin );
+				break;
+			}
+		}
+	}
+
+	return array(
+		'pluginVersion'      => ARPVC_VERSION,
+		'wpVersion'          => function_exists( 'get_bloginfo' ) ? get_bloginfo( 'version' ) : '',
+		'phpVersion'         => PHP_VERSION,
+		'cachingPlugin'      => $caching,
+		'countingMethod'     => $settings['read_count_method'],
+		'progressEnabled'    => $settings['progress_enabled'],
+		'viewCounterEnabled' => $settings['read_count_enabled'],
+		'activePlugins'      => is_array( $active ) ? count( $active ) : 0,
+	);
 }
 
 /**
@@ -610,52 +1036,65 @@ function arpvc_rest_update_settings( WP_REST_Request $request ) {
 function arpvc_enqueue_frontend_assets() {
 	$settings   = arpvc_get_settings();
 	$enabled    = ! empty( $settings['progress_enabled'] );
-	$foreground = $settings['foreground_color'];
-	$background = $settings['background_color'];
-	$position   = $settings['position'];
-	$thickness  = $settings['thickness'];
 	$post_types = $settings['post_types'];
-	$display    = $settings['display_mode'];
 
-	$on_target_page = is_singular( $post_types ) || is_front_page() || is_home() || ( function_exists( 'is_shop' ) && is_shop() );
-
-	if ( ! $enabled || ! $on_target_page ) {
+	if ( is_admin() || wp_doing_ajax() ) {
 		return;
 	}
 
-	// Block-level overrides removed; global settings apply everywhere.
+	$progress_page = is_singular( $post_types ) || is_front_page() || is_home() || ( function_exists( 'is_shop' ) && is_shop() );
 
-	wp_enqueue_style( 'arpvc-style', plugins_url( 'build/css/main.css', __FILE__ ), array(), file_exists( __DIR__ . '/build/css/main.css' ) ? filemtime( __DIR__ . '/build/css/main.css' ) : null );
+	if ( $enabled && $progress_page ) {
+		wp_enqueue_style( 'arpvc-style', plugins_url( 'build/css/main.css', __FILE__ ), array(), file_exists( __DIR__ . '/build/css/main.css' ) ? filemtime( __DIR__ . '/build/css/main.css' ) : null );
 
-	$custom_css  = '#arpvc-progress-bar {';
-	$custom_css .= 'background-color:' . esc_attr( $background ) . '!important;';
-	$custom_css .= 'height:' . absint( $thickness ) . 'px!important;';
-	$custom_css .= ( 'bottom' === $position ) ? 'top:auto;bottom:0;' : 'top:0;bottom:auto;';
-	$custom_css .= '}';
-	$custom_css .= '#arpvc-progress-fill { background-color:' . esc_attr( $foreground ) . '!important; height:100%!important; }';
+		wp_enqueue_script(
+			'arpvc-scroll-js',
+			plugins_url( 'build/js/scroll-tracker.min.js', __FILE__ ),
+			array(),
+			file_exists( __DIR__ . '/build/js/scroll-tracker.min.js' ) ? filemtime( __DIR__ . '/build/js/scroll-tracker.min.js' ) : time(),
+			true
+		);
 
-	wp_add_inline_style( 'arpvc-style', $custom_css );
+		wp_localize_script(
+			'arpvc-scroll-js',
+			'ARPVC_SETTINGS',
+			array(
+				'foreground'       => $settings['foreground_color'],
+				'background'       => $settings['background_color'],
+				'position'         => $settings['position'],
+				'thickness'        => absint( $settings['thickness'] ),
+				'display'          => $settings['display_mode'],
+				'postTypes'        => $post_types,
+				'articleOnly'      => ! empty( $settings['article_only'] ),
+				'articleContainer' => $settings['article_container'] ?? '',
+				'gradientEnabled'  => ! empty( $settings['gradient_enabled'] ),
+				'gradientColor'    => $settings['gradient_color'] ?? '#0ea5e9',
+				'headerOffset'     => absint( $settings['header_offset'] ?? 0 ),
+				'hideOnMobile'     => ! empty( $settings['hide_on_mobile'] ),
+			)
+		);
+	}
 
-	wp_enqueue_script(
-		'arpvc-scroll-js',
-		plugins_url( 'build/js/scroll-tracker.min.js', __FILE__ ),
-		array(),
-		file_exists( __DIR__ . '/build/js/scroll-tracker.min.js' ) ? filemtime( __DIR__ . '/build/js/scroll-tracker.min.js' ) : time(),
-		true
-	);
+	$view_tracker = __DIR__ . '/build/js/view-tracker.min.js';
 
-	wp_localize_script(
-		'arpvc-scroll-js',
-		'ARPVC_SETTINGS',
-		array(
-			'foreground' => $foreground,
-			'background' => $background,
-			'position'   => $position,
-			'thickness'  => absint( $thickness ),
-			'display'    => $display,
-			'postTypes'  => $post_types,
-		)
-	);
+	if ( ! empty( $settings['read_count_enabled'] ) && 'cache' === $settings['read_count_method'] && arpvc_should_show_read_count( $settings ) && file_exists( $view_tracker ) ) {
+		wp_enqueue_script(
+			'arpvc-view-js',
+			plugins_url( 'build/js/view-tracker.min.js', __FILE__ ),
+			array(),
+			filemtime( $view_tracker ),
+			true
+		);
+
+		wp_localize_script(
+			'arpvc-view-js',
+			'ARPVC_VIEW',
+			array(
+				'endpoint' => esc_url_raw( rest_url( 'arpvc/v1/views' ) ),
+				'postId'   => is_singular() ? get_queried_object_id() : 0,
+			)
+		);
+	}
 }
 add_action( 'wp_enqueue_scripts', 'arpvc_enqueue_frontend_assets' );
 
@@ -727,9 +1166,17 @@ function arpvc_admin_enqueue_assets( $hook ) {
 		'arpvcAdmin',
 		array(
 			'restUrl'   => esc_url_raw( rest_url( 'arpvc/v1/settings' ) ),
+			'toolsUrl'  => esc_url_raw( rest_url( 'arpvc/v1/tools' ) ),
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
 			'defaults'  => arpvc_get_settings(),
 			'postTypes' => $post_type_choices,
+			'links'     => array(
+				'docs'       => 'https://teckut.com/advanced-reading-progress-view-counter/contact-us/',
+				'support'    => 'https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/',
+				'reviews'    => 'https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/reviews/#new-post',
+				'github'     => 'https://github.com/Teckut-Git/advanced-reading-progress-view-counter/issues',
+				'pluginPage' => 'https://wordpress.org/plugins/advanced-reading-progress-view-counter/',
+			),
 		)
 	);
 }
@@ -769,6 +1216,14 @@ function arpvc_should_show_read_count( array $settings ) {
 
 	if ( ( is_archive() || is_search() ) && in_array( 'archive', $locations, true ) ) {
 		return true;
+	}
+
+	if ( in_array( 'cpt', $locations, true ) && is_singular() ) {
+		$type = get_post_type();
+
+		if ( $type && ! in_array( $type, array( 'post', 'page' ), true ) ) {
+			return true;
+		}
 	}
 
 	return false;
@@ -858,6 +1313,39 @@ function arpvc_is_bot_request() {
 
 	foreach ( $signatures as $signature ) {
 		if ( false !== strpos( $ua, $signature ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Check whether the current visitor should be excluded from counting.
+ *
+ * @param array $settings Plugin settings.
+ *
+ * @return bool
+ */
+function arpvc_visitor_is_excluded( array $settings ) {
+	if ( ! empty( $settings['exclude_bots'] ) && arpvc_is_bot_request() ) {
+		return true;
+	}
+
+	if ( is_user_logged_in() ) {
+		if ( ! empty( $settings['exclude_admins'] ) && current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		if ( ! empty( $settings['exclude_logged_in'] ) ) {
+			return true;
+		}
+	}
+
+	if ( ! empty( $settings['exclude_ips'] ) ) {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		if ( '' !== $ip && in_array( $ip, explode( "\n", $settings['exclude_ips'] ), true ) ) {
 			return true;
 		}
 	}
@@ -1003,7 +1491,7 @@ function arpvc_maybe_increment_read_count() {
 		return;
 	}
 
-	if ( wp_doing_ajax() || ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) || arpvc_is_bot_request() ) {
+	if ( wp_doing_ajax() || ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) ) {
 		return;
 	}
 
@@ -1015,7 +1503,12 @@ function arpvc_maybe_increment_read_count() {
 
 	$settings = arpvc_get_settings();
 
-	if ( ! arpvc_should_show_read_count( $settings ) ) {
+	// In cache-friendly mode the browser reports the view via REST.
+	if ( 'server' !== ( $settings['read_count_method'] ?? 'server' ) ) {
+		return;
+	}
+
+	if ( ! arpvc_should_show_read_count( $settings ) || arpvc_visitor_is_excluded( $settings ) ) {
 		return;
 	}
 

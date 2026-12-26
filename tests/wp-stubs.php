@@ -331,12 +331,19 @@ class WP_Post {
 	public $ID;
 	public $post_status;
 	public $post_title;
+	public $post_type;
 
-	public function __construct( $id = 0, $status = 'publish', $title = 'Test post' ) {
+	public function __construct( $id = 0, $status = 'publish', $title = 'Test post', $post_type = 'post' ) {
 		$this->ID          = (int) $id;
 		$this->post_status = $status;
 		$this->post_title  = $title;
+		$this->post_type   = $post_type;
 	}
+}
+
+function get_post_type( $post = null ) {
+	$object = $post ? get_post( $post ) : get_queried_object();
+	return ( $object instanceof WP_Post ) ? $object->post_type : false;
 }
 
 function get_queried_object() {
@@ -383,6 +390,15 @@ function add_post_meta( $post_id, $key, $value, $unique = false ) {
 	return true;
 }
 
+function delete_post_meta( $post_id, $key ) {
+	unset( $GLOBALS['arpvc_test_postmeta'][ $post_id ][ $key ] );
+	return true;
+}
+
+function get_bloginfo( $show = '' ) {
+	return '7.1';
+}
+
 /* -------------------------------------------------------------------------
  * REST
  * ---------------------------------------------------------------------- */
@@ -426,6 +442,10 @@ class WP_Error {
 	public function get_error_message() {
 		return $this->message;
 	}
+}
+
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
 }
 
 function register_rest_route( $namespace, $route, $args = array(), $override = false ) {

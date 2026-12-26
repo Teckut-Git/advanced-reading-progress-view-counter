@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC tested up to: 11.3.1
 WC requires at least: 6.5
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 Donate link: https://teckut.com/
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -41,30 +41,42 @@ This plugin is lightweight, easy to configure, and works without external tracki
 
 = Reading Progress Features =
 
-* Top reading progress bar
-* Circular/radial progress indicator
-* Custom colors and thickness
-* Multiple display positions
-* Mobile-friendly design
+* Top or bottom reading progress bar
+* Circular/radial progress indicator in any corner
+* Fill, track, and optional gradient colors
+* Custom bar thickness and sticky-header offset
+* Measure the article only (100% before comments and footer)
+* Optional custom article container selector
+* Hide on small screens
+* Color presets and a sticky live preview with Desktop/Mobile view
 * Select supported post types
 * Lightweight frontend assets
 
 = Post View Counter Features =
 
-* Smart anti-refresh protection
-* Configurable lock window
-* Custom prefix & suffix
-* Multiple display positions
-* Manual shortcode placement
-* Support for specific post IDs
-* Hide zero-view counts
+* Cache-friendly counting (works with caching plugins and CDNs) or standard server-side counting
+* Smart anti-refresh protection with a configurable cool-down period
+* Visitor exclusions for bots, administrators, logged-in users, and specific IP addresses
+* Custom prefix & suffix, badge colors, and font size
+* Multiple display positions including manual shortcode placement
+* Badge color presets
+* Support for specific post IDs and hiding zero-view counts
+* Export/import settings, single-post count reset, and a downloadable support report
 
 = Easy Customization =
 
-* Beginner-friendly settings
+* Beginner-friendly settings with live preview before saving
 * Clean WordPress admin UI
 * No coding required
 * Lightweight and performance-focused
+
+= Support & Feedback =
+
+* Feature requests and help: [WordPress.org support forum](https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/)
+* Technical bug reports: [GitHub Issues](https://github.com/Teckut-Git/advanced-reading-progress-view-counter/issues)
+* Enjoying the plugin? [Leave a 5-star rating on WordPress.org](https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/reviews/#new-post)
+
+We follow the WordPress.org support forum most closely.
 
 == Shortcodes ==
 
@@ -149,9 +161,19 @@ Source code is available on GitHub:
 
 https://github.com/Teckut-Git/advanced-reading-progress-view-counter
 
-Production assets included in the plugin are generated using npm and gulp.
+Production assets included in the plugin are generated using npm and Terser.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Redesigned the settings screen with a clean WordPress-style layout, Welcome / Progress Indicator / View Counter / Tools tabs, and a sticky live preview with Desktop and Mobile views.
+* Added progress color presets and badge color presets that never change your chosen position.
+* Added article-only progress measurement, gradient fill, sticky-header offset, mobile hiding, and custom article container selector.
+* Added cache-friendly view counting through REST so views are counted even when pages are served from a cache or CDN, alongside the standard server-side method.
+* Added visitor exclusions for bots, administrators, logged-in users, and specific IP addresses, plus home, archive, and custom post type counting locations.
+* Added settings export/import, reset, single-post view count reset, and a downloadable support report.
+* Added hex and contrast validation, clear support links, and a request/rating section on the Welcome tab.
 
 = 1.0.3 =
 
@@ -185,6 +207,9 @@ Production assets included in the plugin are generated using npm and gulp.
 * Anti-refresh lock system
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+New beginner-friendly settings UI with live preview, cache-friendly view counting, and visitor exclusions. Existing settings are preserved.
 
 = 1.0.3 =
 Stability and compatibility update. Fixes a fatal error with short spacing values and improves view-count accuracy.

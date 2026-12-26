@@ -1,52 +1,80 @@
-/**
- * ARPVC Frontend Styles - Reading Progress Bar
- */
-#arpvc-progress-container {
+#arpvc-progress-bar {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: 3px;
-  background: transparent;
-  z-index: 999999;
-  pointer-events: none;
+  height: 8px;
+  background-color: #f1f1f1;
+  z-index: 999999 !important;
+  display: block;
 }
 
-#arpvc-progress-bar {
-  height: 100%;
+#arpvc-progress-fill {
   width: 0%;
-  background: #0073aa;
-  transition: width 0.1s linear, background-color 0.3s ease;
-  border-radius: 0 0 3px 0;
+  height: 100%;
+  background-color: #ff0000;
+  transition: width 0.1s linear;
+  display: block;
 }
 
-/* Position variants */
-.arpvc-position-top #arpvc-progress-container { top: 0; }
-.arpvc-position-bottom #arpvc-progress-container { bottom: 0; top: auto; }
-
-/* Color variants (set via inline style from settings) */
-.arpvc-color-custom #arpvc-progress-bar { background-color: var(--arpvc-bar-color, #0073aa); }
-
-/* View Counter */
-.arpvc-view-counter {
-  display: inline-flex;
+#arpvc-progress-radial {
+  position: fixed;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: none;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #666;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  z-index: 999999;
 }
 
-.arpvc-view-counter .dashicons {
-  font-size: 1rem;
-  width: 1rem;
-  height: 1rem;
+.arpvc-radial--bottom-right {
+  right: 20px;
+  bottom: 20px;
+  top: auto;
+  left: auto;
 }
 
-/* Admin notice styles */
-.arpvc-admin-notice {
-  padding: 12px 20px;
-  margin: 20px 0;
-  border-left: 4px solid #0073aa;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+.arpvc-radial--bottom-left {
+  left: 20px;
+  bottom: 20px;
+  right: auto;
+  top: auto;
+}
+
+.arpvc-radial--top-right {
+  right: 20px;
+  top: 80px;
+  bottom: auto;
+  left: auto;
+}
+
+.arpvc-radial--top-left {
+  left: 20px;
+  top: 80px;
+  bottom: auto;
+  right: auto;
+}
+
+#arpvc-progress-radial svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.arpvc-radial-track {
+  fill: none;
+  stroke: #e5e5e5;
+  stroke-width: 12;
+}
+
+.arpvc-radial-fill {
+  fill: none;
+  stroke: #ff0000;
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.1s linear, stroke 0.2s ease;
 }

@@ -292,6 +292,7 @@ final class PluginTest extends TestCase {
 	public function test_maybe_increment_counts_once_and_sets_the_lock(): void {
 		$settings                        = arpvc_default_settings();
 		$settings['read_count_enabled']  = true;
+		$settings['read_count_method']   = 'server';
 		$GLOBALS['arpvc_test_options']['arpvc_settings'] = $settings;
 		$GLOBALS['arpvc_test_globals']['singular']       = true;
 		$_SERVER['REQUEST_METHOD']                       = 'GET';
@@ -378,7 +379,13 @@ final class PluginTest extends TestCase {
 		$this->assertArrayHasKey( 'arpvc-style', $GLOBALS['arpvc_test_enqueued']['styles'] );
 		$this->assertArrayHasKey( 'arpvc-scroll-js', $GLOBALS['arpvc_test_enqueued']['scripts'] );
 		$this->assertStringContainsString( 'build/js/scroll-tracker.min.js', $GLOBALS['arpvc_test_enqueued']['scripts']['arpvc-scroll-js']['src'] );
-		$this->assertStringContainsString( 'background-color:#f1f1f1', $GLOBALS['arpvc_test_enqueued']['inline']['arpvc-style'] );
+
+		$localized = $GLOBALS['arpvc_test_enqueued']['localized']['arpvc-scroll-js'];
+		$this->assertSame( 'ARPVC_SETTINGS', $localized['object'] );
+		$this->assertSame( '#f1f1f1', $localized['data']['background'] );
+		$this->assertArrayHasKey( 'articleOnly', $localized['data'] );
+		$this->assertArrayHasKey( 'gradientEnabled', $localized['data'] );
+		$this->assertArrayHasKey( 'hideOnMobile', $localized['data'] );
 	}
 
 	public function test_frontend_assets_are_skipped_off_target_pages(): void {
@@ -387,5 +394,182 @@ final class PluginTest extends TestCase {
 		arpvc_enqueue_frontend_assets();
 
 		$this->assertArrayNotHasKey( 'arpvc-style', $GLOBALS['arpvc_test_enqueued']['styles'] );
+	}
+
+	/* -----------------------------------------------------------------
+	 * v1.1.0 settings and cache-friendly counting
+	 * -------------------------------------------------------------- */
+
+	public function test_default_settings_include_the_new_ui_options(): void {
+		$settings = arpvc_default_settings();
+
+		$this->assertTrue( $settings['article_only'] );
+		$this->assertFalse( $settings['gradient_enabled'] );
+		$this->assertSame( '#0ea5e9', $settings['gradient_color'] );
+		$this->assertSame( 0, $settings['header_offset'] );
+		$this->assertFalse( $settings['hide_on_mobile'] );
+		$this->assertSame( '', $settings['article_container'] );
+		$this->assertSame( 'cache', $settings['read_count_method'] );
+		$this->assertTrue( $settings['exclude_bots'] );
+		$this->assertTrue( $settings['exclude_admins'] );
+		$this->assertFalse( $settings['exclude_logged_in'] );
+		$this->assertSame( '', $settings['exclude_ips'] );
+	}
+
+	public function test_sanitize_ip_list_keeps_only_valid_unique_ips(): void {
+		$clean = arpvc_sanitize_ip_list( "203.0.113.10, invalid\n2001:db8::1\n203.0.113.10" );
+
+		$this->assertSame( "203.0.113.10\n2001:db8::1", $clean );
+	}
+
+	public function test_sanitize_counting_method_and_header_offset(): void {
+		$this->assertSame( 'cache', arpvc_sanitize_counting_method( 'cache' ) );
+		$this->assertSame( 'server', arpvc_sanitize_counting_method( 'server' ) );
+		$this->assertNull( arpvc_sanitize_counting_method( 'bogus' ) );
+		$this->assertSame( 32, arpvc_sanitize_header_offset( '32' ) );
+		$this->assertSame( 200, arpvc_sanitize_header_offset( 999 ) );
+		$this->assertSame( 0, arpvc_sanitize_header_offset( -5 ) );
+	}
+
+	public function test_sanitize_css_selector_strips_unsafe_characters(): void {
+		$this->assertSame( '.entry-content > article', arpvc_sanitize_css_selector( '.entry-content > article; alert(1)' ) );
+	}
+
+	public function test_rest_update_persists_new_progress_and_counter_options(): void {
+		$GLOBALS['arpvc_test_can']['manage_options'] = true;
+
+		$result = arpvc_rest_update_settings(
+			new WP_REST_Request(
+				array(
+					'article_only'        => false,
+					'gradient_enabled'    => true,
+					'gradient_color'      => '#0ea5e9',
+					'header_offset'       => 64,
+					'hide_on_mobile'      => true,
+					'article_container'   => '.entry-content',
+					'read_count_method'   => 'server',
+					'exclude_bots'        => true,
+					'exclude_admins'      => false,
+					'exclude_logged_in'   => true,
+					'exclude_ips'         => "203.0.113.10\nbad-ip",
+					'read_count_locations' => array( 'post', 'cpt' ),
+				)
+			)
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertFalse( $result['article_only'] );
+		$this->assertTrue( $result['gradient_enabled'] );
+		$this->assertSame( 64, $result['header_offset'] );
+		$this->assertTrue( $result['hide_on_mobile'] );
+		$this->assertSame( '.entry-content', $result['article_container'] );
+		$this->assertSame( 'server', $result['read_count_method'] );
+		$this->assertFalse( $result['exclude_admins'] );
+		$this->assertTrue( $result['exclude_logged_in'] );
+		$this->assertSame( '203.0.113.10', $result['exclude_ips'] );
+		$this->assertSame( array( 'post', 'cpt' ), $result['read_count_locations'] );
+	}
+
+	public function test_extended_rest_routes_are_registered(): void {
+		arpvc_register_extended_rest_routes();
+
+		foreach (
+			array(
+				'arpvc/v1/views',
+				'arpvc/v1/tools/export',
+				'arpvc/v1/tools/import',
+				'arpvc/v1/tools/reset',
+				'arpvc/v1/tools/reset-post-count',
+				'arpvc/v1/tools/report',
+			) as $route
+		) {
+			$this->assertArrayHasKey( $route, $GLOBALS['arpvc_test_routes'] );
+		}
+	}
+
+	public function test_cache_friendly_view_endpoint_counts_once_and_honours_exclusions(): void {
+		$settings                        = arpvc_default_settings();
+		$settings['read_count_enabled']  = true;
+		$settings['read_count_method']   = 'cache';
+		$GLOBALS['arpvc_test_options']['arpvc_settings'] = $settings;
+		$GLOBALS['arpvc_test_postmeta'][42]['_arpvc_read_count'] = 0;
+
+		$first = arpvc_rest_record_view( new WP_REST_Request( array( 'post_id' => 42 ) ) );
+		$this->assertTrue( $first['counted'] );
+		$this->assertSame( 1, $first['count'] );
+
+		$second = arpvc_rest_record_view( new WP_REST_Request( array( 'post_id' => 42 ) ) );
+		$this->assertFalse( $second['counted'] );
+		$this->assertSame( 1, $second['count'] );
+
+		$settings['exclude_ips'] = '127.0.0.1';
+		$GLOBALS['arpvc_test_options']['arpvc_settings'] = $settings;
+		$third = arpvc_rest_record_view( new WP_REST_Request( array( 'post_id' => 42 ) ) );
+		$this->assertFalse( $third['counted'] );
+		$this->assertSame( 1, $third['count'] );
+	}
+
+	public function test_visitor_exclusions_respect_bots_admins_and_ips(): void {
+		$settings = arpvc_default_settings();
+
+		$this->assertFalse( arpvc_visitor_is_excluded( $settings ) );
+
+		$settings['exclude_ips'] = "127.0.0.1\n203.0.113.10";
+		$this->assertTrue( arpvc_visitor_is_excluded( $settings ) );
+
+		$settings['exclude_ips'] = '';
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (compatible; Googlebot/2.1)';
+		$this->assertTrue( arpvc_visitor_is_excluded( $settings ) );
+
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 test browser';
+		$GLOBALS['arpvc_test_globals']['user_id'] = 5;
+		$GLOBALS['arpvc_test_can']['manage_options'] = true;
+		$this->assertTrue( arpvc_visitor_is_excluded( $settings ) );
+
+		$GLOBALS['arpvc_test_can']['manage_options'] = false;
+		$this->assertFalse( arpvc_visitor_is_excluded( $settings ) );
+
+		$settings['exclude_logged_in'] = true;
+		$this->assertTrue( arpvc_visitor_is_excluded( $settings ) );
+	}
+
+	public function test_tools_export_import_reset_and_post_count_reset(): void {
+		$GLOBALS['arpvc_test_can']['manage_options'] = true;
+		$GLOBALS['arpvc_test_postmeta'][42]['_arpvc_read_count'] = 9;
+
+		$exported = arpvc_rest_export_settings();
+		$this->assertSame( 'advanced-reading-progress-view-counter', $exported['plugin'] );
+		$this->assertSame( arpvc_default_settings(), $exported['settings'] );
+
+		$imported = arpvc_rest_import_settings(
+			new WP_REST_Request(
+				array(
+					'json' => json_encode( array( 'settings' => array( 'foreground_color' => '#123456', 'read_count_method' => 'server' ) ) ),
+				)
+			)
+		);
+		$this->assertSame( '#123456', $imported['foreground_color'] );
+		$this->assertSame( 'server', $imported['read_count_method'] );
+
+		$reset_post = arpvc_rest_reset_post_count( new WP_REST_Request( array( 'post_id' => 42 ) ) );
+		$this->assertSame( 0, $reset_post['count'] );
+		$this->assertSame( 0, arpvc_get_read_count( 42 ) );
+
+		$reset = arpvc_rest_reset_settings();
+		$this->assertSame( arpvc_default_settings(), $reset );
+
+		$report = arpvc_rest_support_report();
+		$this->assertArrayHasKey( 'wpVersion', $report );
+		$this->assertArrayHasKey( 'countingMethod', $report );
+	}
+
+	public function test_admin_localization_includes_support_links(): void {
+		arpvc_admin_enqueue_assets( 'toplevel_page_arpvc-settings' );
+
+		$data = $GLOBALS['arpvc_test_enqueued']['localized']['arpvc-admin-js']['data'];
+
+		$this->assertStringContainsString( 'wordpress.org/support/plugin/advanced-reading-progress-view-counter/', $data['links']['support'] );
+		$this->assertStringContainsString( '/reviews/', $data['links']['reviews'] );
+		$this->assertStringContainsString( 'github.com', $data['links']['github'] );
 	}
 }

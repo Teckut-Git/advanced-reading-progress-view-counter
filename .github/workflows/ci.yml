@@ -63,7 +63,9 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-      - name: Verify shipped assets
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Build and verify shipped assets
         run: npm run build
       - name: Verify build output
         run: |
@@ -72,6 +74,7 @@ jobs:
           test -f build/css/main.css
           test -f build/js/arpvc-admin.min.js
           test -f build/js/scroll-tracker.min.js
+          test -f build/js/view-tracker.min.js
 
   deploy-wporg:
     name: Deploy to WordPress.org

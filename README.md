@@ -1,16 +1,18 @@
 # Advanced Reading Progress & View Counter
 
-A lightweight WordPress plugin that displays a reading progress bar and tracks post views with customizable settings.
+A lightweight WordPress plugin that shows a reading progress indicator and counts post views — with a friendly settings screen, live preview, and cache-friendly counting.
 
 ## Features
 
-- 📖 **Reading Progress Bar** - Visual indicator of reading progress
-- 👁️ **View Counter** - Track and display post view counts
-- ⚙️ **Highly Customizable** - Colors, positions, thickness, post types
-- 🎨 **Color Picker** - Native WordPress color picker integration
-- 🌐 **Translation Ready** - Full i18n support
-- 📱 **Responsive** - Works on all devices
-- ⚡ **Performance Optimized** - Minimal footprint, uses `requestAnimationFrame`
+- **Reading progress indicator**: bar (top or bottom) or circular indicator in any corner
+- **Colors and style**: fill, track, optional gradient, thickness, sticky-header offset, color presets
+- **Article-only measurement**: reach 100% at the end of the article, before comments and footer
+- **Live preview**: sticky preview with Desktop/Mobile toggle, scroll slider, and hex/contrast warnings
+- **View counter**: cache-friendly (REST) or standard (server-side) counting with a configurable cool-down
+- **Visitor exclusions**: bots, administrators, logged-in users, and specific IP addresses
+- **Badge customization**: prefix, suffix, badge colors, font size, position, and badge color presets
+- **Tools**: export/import settings, reset settings, reset a single post's count, support report
+- **Privacy-friendly**: everything is stored on your own WordPress site; no external tracking
 
 ## Installation
 
@@ -22,7 +24,7 @@ A lightweight WordPress plugin that displays a reading progress bar and tracks p
 ### Manual Installation
 1. Download the latest release
 2. Upload `advanced-reading-progress-view-counter` folder to `/wp-content/plugins/`
-3. Activate via **Plugins** menu
+3. Activate via **Plugins** → **Installed Plugins**
 
 ## Requirements
 
@@ -32,57 +34,36 @@ A lightweight WordPress plugin that displays a reading progress bar and tracks p
 
 ## Configuration
 
-Navigate to **Settings → Reading Progress** to configure:
+Open **Reading Progress & Views** in the WordPress admin menu. The screen has four tabs:
 
-### Progress Bar Settings
-- **Enable/Disable** progress bar
-- **Position**: Top or Bottom of viewport
-- **Color**: Custom color via color picker
-- **Thickness**: 1-10px
-- **Post Types**: Select which post types show the bar
+- **Welcome**: current status, getting started, support channels, and rating link
+- **Progress Indicator**: enable/disable, bar or circular style, colors, thickness, position, article-only tracking, and advanced display rules
+- **View Counter**: enable/disable, counting method, cool-down, badge placement and colors, where to count, visitor exclusions, and manual placement
+- **Tools**: settings export/import/reset, single-post count reset, and status report
 
-### View Counter Settings
-- **Enable/Disable** view counter
-- **Display Position**: Before/After content, Manual (shortcode)
-- **Count Type**: Unique views or total views
-- **Post Types**: Select which post types track views
+Settings are applied when you click **Save settings**.
 
 ## Shortcodes
 
-```php
-// Display view counter manually
+Display the view counter manually (choose "Only where I place it" as the badge position, or use it in any post, page, or widget):
+
+```
 [arpvc_view_counter]
-
-// Display reading progress bar manually
-[arpvc_progress_bar]
 ```
 
-## Template Tags
+Supported parameters:
 
-```php
-// View counter
-if (function_exists('arpvc_get_view_count')) {
-    echo arpvc_get_view_count(get_the_ID());
-}
-
-// Progress bar
-if (function_exists('arpvc_get_progress_bar')) {
-    echo arpvc_get_progress_bar();
-}
+```
+[arpvc_view_counter post_id="123" prefix="Views:" suffix="total" show_zero="0"]
 ```
 
-## Filters & Hooks
+Alias: `[arpvc_read_count]`
 
-### Filters
-- `arpvc_progress_bar_color` - Modify progress bar color
-- `arpvc_progress_bar_position` - Modify position (top/bottom)
-- `arpvc_view_count` - Modify view count output
-- `arpvc_post_types` - Modify supported post types
+## REST API
 
-### Actions
-- `arpvc_before_progress_bar` - Before progress bar output
-- `arpvc_after_progress_bar` - After progress bar output
-- `arpvc_view_counter_increment` - When view is counted
+- `GET /wp-json/arpvc/v1/settings` and `POST /wp-json/arpvc/v1/settings` — read/update settings (requires `manage_options`); the legacy `/prb/v1/settings` route remains available
+- `POST /wp-json/arpvc/v1/views` — public cache-friendly view report (`post_id`)
+- `GET /wp-json/arpvc/v1/tools/export`, `POST /wp-json/arpvc/v1/tools/import`, `/tools/reset`, `/tools/reset-post-count`, `GET /tools/report` — admin tools
 
 ## Development
 
@@ -94,7 +75,10 @@ git clone https://github.com/Teckut-Git/advanced-reading-progress-view-counter.g
 # Install PHP test/lint dependencies
 composer install
 
-# Verify the shipped assets are present
+# Install Node build dependency
+npm ci
+
+# Build and verify the shipped assets
 npm run build
 
 # Run tests
@@ -105,24 +89,21 @@ composer run lint
 composer run phpstan
 ```
 
-> **Note:** the compiled files in `build/` are the canonical, WP.org-shipped
-> assets. The older files in `src/` do not reproduce them, so `npm run build`
-> verifies the shipped assets instead of overwriting them. Update files in
-> `build/` directly (and keep the WP.org copy in sync) when changing the UI.
+> `src/` holds the readable source files. `npm run build` compiles them with Terser and copies CSS into `build/`, which is the canonical WP.org-shipped asset directory. Commit both `src/` and `build/` when changing UI or frontend behaviour.
 
 ### Project Structure
 ```
 ├── advanced-reading-progress-view-counter.php  # Main plugin file
 ├── readme.txt                                   # WordPress.org readme
-├── composer.json                                # PHP dependencies
-├── package.json                                 # Asset verification script
+├── composer.json                                # PHP dependencies and scripts
+├── package.json                                 # Build script
 ├── build/                                       # Shipped assets (canonical)
 │   ├── css/
 │   └── js/
-├── src/                                         # Legacy reference sources
-│   ├── js/
-│   └── css/
-├── scripts/verify-assets.js                     # Checks shipped assets exist
+├── src/                                         # Readable source for build/
+│   ├── css/
+│   └── js/
+├── scripts/verify-assets.js                     # Builds and verifies shipped assets
 ├── languages/                                   # Translation files
 ├── .github/
 │   ├── workflows/                               # GitHub Actions CI/CD
@@ -137,14 +118,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## Changelog
 
-See [readme.txt](readme.txt) for full changelog.
+See [readme.txt](readme.txt) for the full changelog.
+
+## Support
+
+- [WordPress.org Support Forum](https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/) (most active — feature requests and help)
+- [GitHub Issues](https://github.com/Teckut-Git/advanced-reading-progress-view-counter/issues) (technical bug reports)
+- [Rate the plugin on WordPress.org](https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/reviews/#new-post)
 
 ## License
 
 GPL-2.0-or-later © [Teckut](https://github.com/Teckut-Git)
-
-## Support
-
-- [WordPress.org Support Forum](https://wordpress.org/support/plugin/advanced-reading-progress-view-counter/)
-- [GitHub Issues](https://github.com/Teckut-Git/advanced-reading-progress-view-counter/issues)
-- [GitHub Discussions](https://github.com/Teckut-Git/advanced-reading-progress-view-counter/discussions)
