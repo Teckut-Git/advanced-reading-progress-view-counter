@@ -8,7 +8,7 @@
 	'use strict';
 
 	const { createElement: h, useState, useEffect, render } = wp.element;
-	const { Button, Notice, Spinner } = wp.components;
+	const { Button, Spinner } = wp.components;
 	const { __ } = wp.i18n;
 	const apiFetch = wp.apiFetch;
 	const config = window.arpvcAdmin || {};
@@ -920,8 +920,17 @@
 					) )
 				)
 			),
-			notice && h( 'div', { className: 'arpvc-notice-wrap' },
-				h( Notice, { status: notice.status, isDismissible: true, onRemove: () => setNotice( null ) }, notice.message )
+			notice && h( 'div', {
+				className: 'arpvc-notice arpvc-notice--' + ( 'error' === notice.status ? 'error' : 'success' ),
+				role: 'error' === notice.status ? 'alert' : 'status'
+			},
+				h( 'span', { className: 'arpvc-notice__text' }, notice.message ),
+				h( 'button', {
+					type: 'button',
+					className: 'arpvc-notice__close',
+					'aria-label': __( 'Dismiss notice', 'advanced-reading-progress-view-counter' ),
+					onClick: () => setNotice( null )
+				}, '×' )
 			),
 			h( 'div', { className: 'arpvc-grid' },
 				h( Preview, {

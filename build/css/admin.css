@@ -237,8 +237,54 @@ body.toplevel_page_arpvc-settings #wpbody-content .wrap {
 	padding: 18px;
 }
 
-.arpvc-notice-wrap .components-notice {
+#arpvc-admin-app .arpvc-notice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
 	margin: 0 0 18px;
+	padding: 10px 12px 10px 14px;
+	border: 1px solid var(--arpvc-line);
+	border-left: 4px solid var(--arpvc-brand);
+	border-radius: 6px;
+	background: #f0f9f7;
+	color: #115e59;
+	font-size: 13px;
+	line-height: 1.45;
+	box-shadow: none;
+}
+
+#arpvc-admin-app .arpvc-notice--error {
+	border-left-color: #b91c1c;
+	background: #fef2f2;
+	color: #991b1b;
+}
+
+#arpvc-admin-app .arpvc-notice__text {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+#arpvc-admin-app .arpvc-notice__close {
+	border: 0;
+	background: none;
+	color: inherit;
+	font-family: var(--arpvc-font);
+	font-size: 18px;
+	line-height: 1;
+	padding: 2px 6px;
+	margin: 0;
+	min-height: 0;
+	opacity: .65;
+	cursor: pointer;
+	flex: none;
+	border-radius: 4px;
+}
+
+#arpvc-admin-app .arpvc-notice__close:hover {
+	opacity: 1;
+	background: rgba(15, 23, 42, .06);
 }
 
 .arpvc-loading {
