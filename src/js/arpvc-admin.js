@@ -314,7 +314,7 @@
 								? __( 'On', 'advanced-reading-progress-view-counter' ) + ' · ' + ( 'bar' === settings.display_mode ? __( 'Bar', 'advanced-reading-progress-view-counter' ) : __( 'Circular', 'advanced-reading-progress-view-counter' ) ) + ' · ' + positionLabel( settings.position ) + ' · ' + clamp( settings.thickness, 1, 30, 8 ) + ' px'
 								: __( 'Off — no indicator is shown', 'advanced-reading-progress-view-counter' ) )
 						),
-						h( 'Button', { variant: 'secondary', onClick: () => go( 'progress' ) }, __( 'Edit', 'advanced-reading-progress-view-counter' ) )
+						h( Button, { variant: 'secondary', onClick: () => go( 'progress' ) }, __( 'Edit', 'advanced-reading-progress-view-counter' ) )
 					),
 					h( 'div', { className: 'arpvc-status-row' },
 						h( 'div', null,
@@ -323,7 +323,7 @@
 								? __( 'On', 'advanced-reading-progress-view-counter' ) + ' · ' + badgeLabel( settings.read_count_position ).toLowerCase() + ' · ' + clamp( settings.read_count_lock_hours, 0, 720, 24 ) + 'h ' + __( 'cool-down', 'advanced-reading-progress-view-counter' )
 								: __( 'Off — no counts are shown yet', 'advanced-reading-progress-view-counter' ) )
 						),
-						h( 'Button', { variant: settings.read_count_enabled ? 'secondary' : 'primary', onClick: enableCounter }, settings.read_count_enabled ? __( 'Edit', 'advanced-reading-progress-view-counter' ) : __( 'Enable', 'advanced-reading-progress-view-counter' ) )
+						h( Button, { variant: settings.read_count_enabled ? 'secondary' : 'primary', onClick: enableCounter }, settings.read_count_enabled ? __( 'Edit', 'advanced-reading-progress-view-counter' ) : __( 'Enable', 'advanced-reading-progress-view-counter' ) )
 					),
 					h( 'div', { className: 'arpvc-callout' },
 						h( 'strong', null, __( 'Privacy:', 'advanced-reading-progress-view-counter' ) ),
@@ -415,7 +415,7 @@
 							h( ColorField, { id: 'arpvc-fill', label: __( 'Fill color', 'advanced-reading-progress-view-counter' ), value: settings.foreground_color, onChange: ( v ) => set( 'foreground_color', v ) } ),
 							h( ColorField, { id: 'arpvc-track', label: __( 'Track color', 'advanced-reading-progress-view-counter' ), value: settings.background_color, onChange: ( v ) => set( 'background_color', v ) } )
 						),
-						h( 'Warn', { show: ratio < 1.6 }, __( 'Fill and track colors are very similar — the progress may be hard to see.', 'advanced-reading-progress-view-counter' ) )
+						h( Warn, { show: ratio < 1.6 }, __( 'Fill and track colors are very similar — the progress may be hard to see.', 'advanced-reading-progress-view-counter' ) )
 					)
 				} ),
 				isBar && Field( {
@@ -566,7 +566,7 @@
 							h( ColorField, { id: 'arpvc-badge-bg', label: __( 'Badge background', 'advanced-reading-progress-view-counter' ), value: settings.read_count_bg_color, onChange: ( v ) => set( 'read_count_bg_color', v ) } ),
 							h( ColorField, { id: 'arpvc-badge-text', label: __( 'Badge text', 'advanced-reading-progress-view-counter' ), value: settings.read_count_text_color, onChange: ( v ) => set( 'read_count_text_color', v ) } )
 						),
-						h( 'Warn', { show: ratio < 4.5 },
+						h( Warn, { show: ratio < 4.5 },
 							__( 'Badge text may be hard to read against the background (contrast ', 'advanced-reading-progress-view-counter' ) + ratio.toFixed( 1 ) + ':1). ' + __( 'Try a darker background or lighter text.', 'advanced-reading-progress-view-counter' )
 						),
 						h( 'div', { className: 'arpvc-single-color' },
@@ -617,7 +617,7 @@
 					h( 'p', { className: 'arpvc-help' }, __( 'Paste this short code anywhere if you selected “Only where I place it”.', 'advanced-reading-progress-view-counter' ) ),
 					h( 'div', { className: 'arpvc-code' },
 						h( 'code', { id: 'arpvc-shortcode' }, '[arpvc_view_counter]' ),
-						h( 'Button', { variant: 'secondary', onClick: copyShortcode }, __( 'Copy', 'advanced-reading-progress-view-counter' ) )
+						h( Button, { variant: 'secondary', onClick: copyShortcode }, __( 'Copy', 'advanced-reading-progress-view-counter' ) )
 					),
 					h( 'details', { className: 'arpvc-details' },
 						h( 'summary', null, __( 'Short code parameters', 'advanced-reading-progress-view-counter' ) ),
@@ -644,14 +644,14 @@
 				h( 'div', { className: 'arpvc-card__body' },
 					h( 'p', { className: 'arpvc-help' }, __( 'Back up your settings, move them to another site, or start again.', 'advanced-reading-progress-view-counter' ) ),
 					h( 'div', { className: 'arpvc-row arpvc-mb' },
-						h( 'Button', { variant: 'secondary', onClick: onExport, isBusy: busy === 'export' }, __( 'Export settings', 'advanced-reading-progress-view-counter' ) ),
-						h( 'Button', { variant: 'secondary', onClick: onImport, isBusy: busy === 'import' }, __( 'Import settings', 'advanced-reading-progress-view-counter' ) ),
-						h( 'Button', { variant: 'secondary', onClick: onReset, isBusy: busy === 'reset' }, __( 'Reset all settings', 'advanced-reading-progress-view-counter' ) )
+						h( Button, { variant: 'secondary', onClick: onExport, isBusy: busy === 'export' }, __( 'Export settings', 'advanced-reading-progress-view-counter' ) ),
+						h( Button, { variant: 'secondary', onClick: onImport, isBusy: busy === 'import' }, __( 'Import settings', 'advanced-reading-progress-view-counter' ) ),
+						h( Button, { variant: 'secondary', onClick: onReset, isBusy: busy === 'reset' }, __( 'Reset all settings', 'advanced-reading-progress-view-counter' ) )
 					),
 					h( 'p', { className: 'arpvc-help', style: { margin: 0 } }, __( 'Reset view count for one post:', 'advanced-reading-progress-view-counter' ) ),
 					h( 'div', { className: 'arpvc-row' },
 						h( 'input', { id: 'arpvc-reset-post-id', type: 'number', min: '1', placeholder: __( 'Post ID', 'advanced-reading-progress-view-counter' ), className: 'arpvc-post-id' } ),
-						h( 'Button', { variant: 'secondary', onClick: onResetCount, isBusy: busy === 'post' }, __( 'Reset count', 'advanced-reading-progress-view-counter' ) )
+						h( Button, { variant: 'secondary', onClick: onResetCount, isBusy: busy === 'post' }, __( 'Reset count', 'advanced-reading-progress-view-counter' ) )
 					)
 				)
 			),
@@ -663,7 +663,7 @@
 					h( 'div', { className: 'arpvc-kv' }, h( 'span', null, __( 'Counting method', 'advanced-reading-progress-view-counter' ) ), h( 'b', { id: 'arpvc-status-mode' }, 'cache' === status.countingMethod ? __( 'Cache-friendly', 'advanced-reading-progress-view-counter' ) : __( 'Standard', 'advanced-reading-progress-view-counter' ) ) ),
 					h( 'div', { className: 'arpvc-kv' }, h( 'span', null, __( 'Assets loaded', 'advanced-reading-progress-view-counter' ) ), h( 'b', null, __( 'Only on selected content', 'advanced-reading-progress-view-counter' ) ) ),
 					h( 'div', { className: 'arpvc-kv' }, h( 'span', null, __( 'Data stored', 'advanced-reading-progress-view-counter' ) ), h( 'b', null, __( 'Settings + post view counts only', 'advanced-reading-progress-view-counter' ) ) ),
-					h( 'Button', { variant: 'secondary', style: { marginTop: '14px' }, onClick: onReport, isBusy: busy === 'report' }, __( 'Download support report', 'advanced-reading-progress-view-counter' ) )
+					h( Button, { variant: 'secondary', style: { marginTop: '14px' }, onClick: onReport, isBusy: busy === 'report' }, __( 'Download support report', 'advanced-reading-progress-view-counter' ) )
 				)
 			)
 		);
@@ -700,6 +700,17 @@
 			apiFetch( { path: '/arpvc/v1/tools/report', headers } )
 				.then( ( data ) => setStatus( data ) )
 				.catch( () => {} );
+
+			// Keep the fixed save bar aligned with the WP Admin content area.
+			const alignSaveBar = () => {
+				const wpbody = document.getElementById( 'wpbody' );
+				if ( wpbody ) {
+					document.documentElement.style.setProperty( '--arpvc-admin-left', Math.round( wpbody.getBoundingClientRect().left ) + 'px' );
+				}
+			};
+			alignSaveBar();
+			window.addEventListener( 'resize', alignSaveBar );
+			return () => window.removeEventListener( 'resize', alignSaveBar );
 		}, [] );
 
 		const dirty = JSON.stringify( saved ) !== JSON.stringify( settings );
@@ -938,8 +949,8 @@
 				h( 'div', { className: 'arpvc-savebar__inner' },
 					h( 'span', { className: 'arpvc-save-status' + ( dirty ? ' is-dirty' : '' ) }, dirty ? __( 'You have unsaved changes', 'advanced-reading-progress-view-counter' ) : __( 'All changes saved', 'advanced-reading-progress-view-counter' ) ),
 					h( 'div', { className: 'arpvc-save-actions' },
-						dirty && h( 'Button', { variant: 'secondary', onClick: discard }, __( 'Discard changes', 'advanced-reading-progress-view-counter' ) ),
-						h( 'Button', { variant: 'primary', onClick: save, isBusy: saving, disabled: saving }, __( 'Save settings', 'advanced-reading-progress-view-counter' ) )
+						dirty && h( Button, { variant: 'secondary', onClick: discard }, __( 'Discard changes', 'advanced-reading-progress-view-counter' ) ),
+						h( Button, { variant: 'primary', onClick: save, isBusy: saving, disabled: saving }, __( 'Save settings', 'advanced-reading-progress-view-counter' ) )
 					)
 				)
 			)

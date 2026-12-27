@@ -27,9 +27,10 @@
 	--line-soft: var(--arpvc-line-soft);
 	--warn: var(--arpvc-warn);
 	--radius: var(--arpvc-radius);
-	max-width: 1180px;
-	margin: 0 auto;
-	padding: 0 0 110px;
+	max-width: none;
+	width: 100%;
+	margin: 0;
+	padding: 0 0 96px;
 	color: var(--arpvc-ink);
 	font-family: var(--arpvc-font);
 	font-size: 14px;
@@ -39,10 +40,13 @@
 
 body.toplevel_page_arpvc-settings #wpbody-content {
 	padding-bottom: 0;
+	overflow-x: visible;
 }
 
-body.toplevel_page_arpvc-settings .wrap {
-	margin: 0;
+body.toplevel_page_arpvc-settings #wpbody-content .wrap {
+	margin: 0 20px 0 0;
+	max-width: none;
+	overflow: visible;
 }
 
 #arpvc-admin-app *,
@@ -57,23 +61,24 @@ body.toplevel_page_arpvc-settings .wrap {
 }
 
 .arpvc-shell {
-	max-width: 1180px;
-	margin: 0 auto;
-	padding: 0 24px 110px;
+	max-width: 100%;
+	margin: 0;
+	padding: 0 0 96px;
 }
 
 /* Header */
 .arpvc-page-head {
 	background: #fff;
+	border: 1px solid var(--arpvc-line);
 	border-top: 3px solid var(--arpvc-brand);
-	border-bottom: 1px solid var(--arpvc-line);
-	margin: 0 -24px 24px;
-	padding: 22px 24px 0;
+	border-radius: var(--arpvc-radius);
+	margin: 16px 0 20px;
+	padding: 20px 24px 0;
 }
 
 .arpvc-page-head__inner {
-	max-width: 1132px;
-	margin: 0 auto;
+	max-width: none;
+	margin: 0;
 }
 
 .arpvc-head-row {
@@ -172,12 +177,13 @@ body.toplevel_page_arpvc-settings .wrap {
 /* Grid + sticky preview */
 .arpvc-grid {
 	display: grid;
-	grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
-	gap: 22px;
+	grid-template-columns: minmax(340px, 0.82fr) minmax(0, 1.35fr);
+	gap: 24px;
 	align-items: start;
+	width: 100%;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
 	.arpvc-grid {
 		grid-template-columns: 1fr;
 	}
@@ -190,6 +196,12 @@ body.toplevel_page_arpvc-settings .wrap {
 .arpvc-preview-sticky {
 	position: sticky;
 	top: 48px;
+	min-width: 0;
+}
+
+.arpvc-main,
+.arpvc-preview {
+	min-width: 0;
 }
 
 .arpvc-card {
@@ -197,6 +209,7 @@ body.toplevel_page_arpvc-settings .wrap {
 	border: 1px solid var(--arpvc-line);
 	border-radius: var(--arpvc-radius);
 	margin-bottom: 18px;
+	overflow: visible;
 }
 
 .arpvc-card__head {
@@ -369,11 +382,13 @@ body.toplevel_page_arpvc-settings .wrap {
 	padding: 7px 10px;
 	font: inherit;
 	font-size: 13px;
+	line-height: 1.4;
 	color: var(--arpvc-ink);
 	background: #fff;
 	width: 100%;
-	max-width: 340px;
+	max-width: 460px;
 	box-shadow: none;
+	min-height: 0;
 }
 
 #arpvc-admin-app input[type="text"]:focus,
@@ -403,14 +418,14 @@ body.toplevel_page_arpvc-settings .wrap {
 #arpvc-admin-app input[type="range"] {
 	accent-color: var(--arpvc-brand);
 	width: 100%;
-	max-width: 420px;
+	max-width: 640px;
 }
 
 .arpvc-color-grid {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 	gap: 14px;
-	max-width: 520px;
+	max-width: 640px;
 }
 
 @media (max-width: 520px) {
@@ -650,12 +665,12 @@ body.toplevel_page_arpvc-settings .wrap {
 }
 
 .arpvc-preview-wrap.is-mobile {
-	width: 320px;
+	width: min(320px, 100%);
 }
 
 .arpvc-preview-stage {
 	position: relative;
-	height: 300px;
+	height: 320px;
 	overflow: hidden;
 	background: #fff;
 }
@@ -1158,16 +1173,23 @@ body.toplevel_page_arpvc-settings .wrap {
 #arpvc-admin-app .components-button {
 	border: 1px solid #c7d1dc;
 	border-radius: 6px;
-	padding: 6px 13px;
+	padding: 7px 14px;
 	font: inherit;
+	font-family: var(--arpvc-font);
 	font-size: 12.5px;
-	font-weight: 550;
+	font-weight: 600;
+	letter-spacing: normal;
+	line-height: 1.3;
+	text-transform: none;
 	cursor: pointer;
 	background: #fff;
 	color: var(--arpvc-ink);
 	height: auto;
+	min-height: 0;
 	box-shadow: none;
 	text-decoration: none;
+	appearance: none;
+	-webkit-appearance: none;
 }
 
 #arpvc-admin-app .components-button:hover {
@@ -1176,7 +1198,8 @@ body.toplevel_page_arpvc-settings .wrap {
 	color: var(--arpvc-ink);
 }
 
-#arpvc-admin-app .components-button.is-primary {
+#arpvc-admin-app .components-button.is-primary,
+#arpvc-admin-app .components-button.is-primary:hover {
 	background: var(--arpvc-brand);
 	border-color: var(--arpvc-brand);
 	color: #fff;
@@ -1196,7 +1219,7 @@ body.toplevel_page_arpvc-settings .wrap {
 .arpvc-savebar {
 	position: fixed;
 	bottom: 0;
-	left: 0;
+	left: var(--arpvc-admin-left, 160px);
 	right: 0;
 	background: #fff;
 	border-top: 1px solid var(--arpvc-line);
@@ -1204,14 +1227,19 @@ body.toplevel_page_arpvc-settings .wrap {
 	z-index: 99990;
 }
 
+@media (max-width: 782px) {
+	.arpvc-savebar { left: 0; }
+}
+
 .arpvc-savebar__inner {
-	max-width: 1180px;
-	margin: 0 auto;
-	padding: 11px 24px;
+	max-width: none;
+	margin: 0;
+	padding: 11px 20px;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+	flex-wrap: wrap;
 }
 
 .arpvc-savebar .arpvc-save-actions {
@@ -1245,4 +1273,88 @@ body.toplevel_page_arpvc-settings .wrap {
 	#arpvc-admin-app * {
 		transition: none !important;
 	}
+}
+
+/* Guards against WP core / third-party admin CSS leaking into this screen. */
+#arpvc-admin-app button.arpvc-tab,
+#arpvc-admin-app .arpvc-seg button,
+#arpvc-admin-app button.arpvc-link-btn,
+#arpvc-admin-app .arpvc-preview-notice button {
+	font-family: var(--arpvc-font);
+	font-size: inherit;
+	line-height: 1.4;
+	text-transform: none;
+	letter-spacing: normal;
+	text-shadow: none;
+	min-height: 0;
+	box-shadow: none;
+	appearance: none;
+	-webkit-appearance: none;
+}
+
+#arpvc-admin-app button.arpvc-tab {
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	padding: 10px 2px 11px;
+	font-size: 13.5px;
+	font-weight: 550;
+}
+
+#arpvc-admin-app button.arpvc-tab.is-active {
+	border-bottom-color: var(--arpvc-brand);
+	color: var(--arpvc-brand);
+	font-weight: 650;
+}
+
+#arpvc-admin-app .arpvc-seg button {
+	border: 0;
+	border-right: 1px solid var(--arpvc-line);
+	background: #fff;
+	padding: 6px 14px;
+	font-size: 12.5px;
+	font-weight: 550;
+}
+
+#arpvc-admin-app .arpvc-seg button:last-child {
+	border-right: 0;
+}
+
+#arpvc-admin-app .arpvc-seg button.is-on {
+	background: var(--arpvc-brand-soft);
+	color: var(--arpvc-brand);
+	font-weight: 650;
+}
+
+#arpvc-admin-app button.arpvc-link-btn {
+	border: 0;
+	background: none;
+	padding: 0;
+	font-size: 12.5px;
+	color: var(--arpvc-brand);
+	text-decoration: underline;
+}
+
+#arpvc-admin-app .arpvc-preview-notice button {
+	border: 0;
+	background: none;
+	padding: 0;
+	color: var(--arpvc-brand);
+	font-weight: 650;
+	text-decoration: underline;
+}
+
+#arpvc-admin-app .arpvc-panels,
+#arpvc-admin-app .arpvc-field,
+#arpvc-admin-app .arpvc-card {
+	min-width: 0;
+	max-width: none;
+}
+
+#arpvc-admin-app .arpvc-switch input {
+	width: 0;
+	height: 0;
+	min-height: 0;
+	border: 0;
+	padding: 0;
 }

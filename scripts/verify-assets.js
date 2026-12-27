@@ -36,6 +36,18 @@ async function main() {
     }
 
     const code = fs.readFileSync(sourcePath, 'utf8');
+
+    // Guard against passing a component as a string tag (e.g. h( 'Button' )),
+    // which renders an unstyled custom element instead of the React component.
+    if (source === 'src/js/arpvc-admin.js') {
+      const badTag = code.match(/\bh\(\s*'[A-Z][A-Za-z0-9_]*'/);
+      if (badTag) {
+        console.error(`FAILED   ${source}: capitalized string element ${badTag[0]} (use the component variable)`);
+        failed = true;
+        continue;
+      }
+    }
+
     try {
       const result = await terser.minify(code, {
         compress: { passes: 2 },
